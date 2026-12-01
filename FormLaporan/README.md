@@ -1,6 +1,6 @@
 # FormLaporan
 
-Portal pelaporan toko untuk petugas yang memiliki penugasan di Supabase. Petugas masuk melalui tautan email, mengisi kondisi toko, dan melaporkan pesanan satu per satu atau sekaligus. Riwayat mengikuti tanggal kalender WIB dari server.
+Beranda FormSAPA terbuka bagi pengunjung. Petugas tanpa sesi memilih **Buka ruang kerja toko** dan meminta tautan verifikasi di `/akses`. Setelah verifikasi, petugas yang memiliki penugasan dapat mengisi kondisi toko dan melaporkan pesanan. Riwayat mengikuti tanggal kalender WIB dari server.
 
 ## Menjalankan aplikasi
 

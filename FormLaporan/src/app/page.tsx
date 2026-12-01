@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -389,7 +390,29 @@ export default function Page() {
         </div>
       </header>
       <main>
-        <AccessGate store>
+        <AccessGate
+          store
+          publicEntry={
+            <>
+              <div className="intro">
+                <h1>Pelaporan toko</h1>
+                <p className="intro-date">
+                  Laporkan kendala pesanan dan pantau riwayat laporan toko.
+                </p>
+              </div>
+              <section>
+                <h2>Ruang kerja toko</h2>
+                <p>
+                  Verifikasi penugasan toko untuk membuka pesanan dan mengirim
+                  laporan.
+                </p>
+                <Link className="primary entry-link" href="/akses">
+                  Buka ruang kerja toko
+                </Link>
+              </section>
+            </>
+          }
+        >
           {(db, access) => (
             <Portal key={access.scope + access.today} db={db} access={access} />
           )}

@@ -293,3 +293,6 @@ dialog .actions > .primary { flex: 1; }
   .section-heading { align-items: flex-start; }
   .section-heading button { padding-inline: 8px; font-size: 13px; }
 }
+
+.entry-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.entry-link.primary { padding: 8px 13px; border: 1px solid transparent; border-radius: 7px; font-weight: 700; text-decoration: none; }
