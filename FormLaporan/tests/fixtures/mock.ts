@@ -1,7 +1,7 @@
 import {
   archivedCategory, validateCondition, validateReport, yesterday,
   type Condition, type ExpectedTask, type ReportInput, type Task,
-} from '../domain/reporting.ts';
+} from '../../src/domain/reporting.ts';
 
 export const stores = [
   { id: 'T-DEMO-01', name: 'MELATI', branch: 'Cabang Demo Barat', type: 'DS' },

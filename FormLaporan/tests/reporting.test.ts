@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {MockRepository} from '../src/repositories/mock.ts';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {MockRepository} from './fixtures/mock.ts';
 const input={position:'Packing',category:'Operasional toko',reason:'',note:''};
 function ready(){const r=new MockRepository();r.mandatory=false;return r}
 const items=(r:MockRepository)=>r.tasks.filter(t=>t.store==='T-DEMO-01'&&t.date===r.today).map(t=>({id:t.id,version:t.version}));
