@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+
+/test-results/
+/playwright-report/
+.DS_Store
+.vercel/
+
+# Dokumen dan alat internal TimSAPA berada di luar publikasi demo.
+/AGENTS.md
+/PRD_SAPA_Integrated_System.md
+/docs/
+/scripts/
+/supabase/
