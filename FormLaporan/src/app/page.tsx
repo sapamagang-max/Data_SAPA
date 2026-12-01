@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { ReportForm } from '../features/store-portal/report-form';
 import { MockRepository, stores } from '../repositories/mock';
@@ -29,12 +30,14 @@ export default function Page() {
   const [draft, setDraft] = useState<{ tasks: Task[]; key: string }>();
   const [condition, setCondition] = useState(blankCondition);
   const [conditionDirty, setConditionDirty] = useState(false);
+  const [conditionOpen, setConditionOpen] = useState(true);
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
   const [disconnected, setDisconnected] = useState(false);
   const [partial, setPartial] = useState(false);
   const submitLock = useRef(false);
   const reportTrigger = useRef<HTMLButtonElement>(null);
+  const conditionToggle = useRef<HTMLButtonElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -102,7 +105,9 @@ export default function Page() {
     setSearch('');
     setSla('');
     setHistoryStatus('');
-    setCondition(repo.getCondition(nextStore) ?? blankCondition);
+    const storedCondition = repo.getCondition(nextStore);
+    setCondition(storedCondition ?? blankCondition);
+    setConditionOpen(!storedCondition);
     setConditionDirty(false);
     setMessage(undefined);
     setQuery('');
@@ -136,37 +141,64 @@ export default function Page() {
   }
 
   return <>
-    <header><div className="brand"><div className="brand-mark" aria-hidden="true">S</div><span>SAPA Store <small>DIGITAL STORE SUPPORT</small></span></div>
-      <span className="badge">DEMO · DATA SINTETIS</span></header>
-    <main>
-      <div className="intro"><p className="eyebrow">PELAPORAN TOKO</p><h1>Pantau pesanan toko</h1><p>{readableDate(repo.today)} · Data diperbarui {repo.snapshotTime} WIB</p></div>
-      <section aria-label="Cari toko">
+    <header className="site-header">
+      <div className="header-inner">
+        <div className="brand">
+          <Image src="/brand/alfamart.png" alt="Alfamart" width={330} height={106} unoptimized className="brand-logo"/>
+          <div className="brand-title"><strong>FormSAPA</strong><small>Digital Store Support</small></div>
+        </div>
+        <span className="demo-label" aria-label="Demo, data sintetis">DEMO</span>
+      </div>
+    </header>
+    <main className={chosen.length && tab === 'pending' ? 'has-bulk' : undefined}>
+      <div className="intro">
+        <p className="eyebrow">Pelaporan operasional toko</p>
+        <h1>Pantau pesanan toko</h1>
+        <p className="intro-date">{readableDate(repo.today)} <span>·</span> Pembaruan {repo.snapshotTime} WIB</p>
+      </div>
+      <section className="store-search" aria-label="Cari toko">
         <label htmlFor="store">Cari kode atau nama toko</label>
-        <input id="store" placeholder="Contoh: MELATI atau T-DEMO-01" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)}/>
+        <div className="search-input">
+          <span className="search-icon" aria-hidden="true"/>
+          <input id="store" type="search" placeholder="Contoh: MELATI" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)}/>
+        </div>
         {query.trim() && <div className="results">
           {suggestions.map(item => <button key={item.id} disabled={busy} onClick={() => { if (discardCondition()) resetView(item.id); }}>
-            {item.id} · {item.name} <span>— {item.branch} · {item.type}</span>
+            <span><strong>{item.name}</strong><small>{item.id} · {item.branch}</small></span>
+            <span className="badge">{item.type}</span>
           </button>)}
           {!suggestions.length && <p role="status">Toko belum terdaftar. Hubungi Korwil.</p>}
+        </div>}
+        {!current && !query.trim() && <div className="quick-stores">
+          <p>Coba toko demo</p>
+          <div className="actions">
+            <button type="button" onClick={() => resetView('T-DEMO-01')}>Melati · DS</button>
+            <button type="button" onClick={() => resetView('T-DEMO-02')}>Melati · REG</button>
+          </div>
         </div>}
       </section>
       {offline && <p className="warning" role="status">Koneksi terputus. Pengiriman dijeda dan draft tetap tersedia.</p>}
       {stale && !partial && <p className="warning" role="status">Data belum diperbarui selama satu jam atau lebih. Periksa waktu pembaruan sebelum melapor.</p>}
       {partial && <p className="warning" role="status">Pembaruan gagal. Daftar tetap menampilkan data terakhir yang tersedia.</p>}
       {message && !draft && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'warning' : 'notice'}>{message.text}</p>}
-      {!current && <section className="welcome"><h2>Pilih toko untuk memulai</h2><p>Cari toko demo untuk melihat tugas dan mengisi laporan.</p></section>}
+      {!current && <p className="demo-note">Demo menggunakan data sintetis. Perubahan dihapus saat halaman dimuat ulang.</p>}
       {current && repo.denied && <section><h2>Akses toko tidak tersedia</h2><p role="alert">Hubungi Korwil jika toko yang dipilih seharusnya dapat diakses.</p></section>}
       {current && !repo.denied && <>
-        <div className="storehead"><div><h2>{current.name}</h2><p>{current.id} · {current.branch}</p></div><span className="badge">{current.type}</span></div>
-        <section>
-          <h2>Kondisi toko hari ini</h2>
-          <p>{savedCondition ? `Tersimpan · Versi ${savedCondition.version}` : needsCondition ? 'Wajib disimpan sebelum melapor.' : 'Belum diisi.'}</p>
-          <form onSubmit={event => {
+        <div className="storehead"><div><p className="eyebrow">Toko terpilih</p><h2>{current.name}</h2><p>{current.id} · {current.branch}</p></div><span className="badge">{current.type}</span></div>
+        <section className="condition-panel" aria-labelledby="condition-title">
+          <div className="section-heading">
+            <div><h2 id="condition-title">Kondisi toko hari ini</h2>
+              <p>{savedCondition ? `Tersimpan · Versi ${savedCondition.version}` : needsCondition ? 'Wajib disimpan sebelum melapor.' : 'Belum diisi.'}</p></div>
+            {savedCondition && <button type="button" ref={conditionToggle} aria-controls="condition-form" aria-expanded={conditionOpen} onClick={() => setConditionOpen(!conditionOpen)}>{conditionOpen ? 'Tutup form' : 'Ubah kondisi'}</button>}
+          </div>
+          <form id="condition-form" hidden={!conditionOpen} onSubmit={event => {
             event.preventDefault();
             void action(() => {
               repo.saveCondition(store, condition);
               setCondition(repo.getCondition(store) ?? blankCondition);
               setConditionDirty(false);
+              setConditionOpen(false);
+              requestAnimationFrame(() => conditionToggle.current?.focus({ preventScroll: true }));
               return 'Kondisi toko tersimpan.';
             });
           }}>
@@ -178,14 +210,14 @@ export default function Page() {
             </fieldset>
             {condition.staff === 0 && <label><input type="checkbox" required checked={condition.zeroConfirmed} onChange={event => changeCondition({ zeroConfirmed: event.target.checked })}/> Konfirmasi tidak ada personil</label>}
             <label>Keterangan kondisi<textarea maxLength={500} value={condition.note} onChange={event => changeCondition({ note: event.target.value })}/></label>
-            <button className="primary" disabled={busy || offline}>{busy ? 'Mohon tunggu…' : savedCondition ? 'Perbarui kondisi' : 'Simpan kondisi'}</button>
+            <button className="primary condition-save" disabled={busy || offline}>{busy ? 'Mohon tunggu…' : savedCondition ? 'Perbarui kondisi' : 'Simpan kondisi'}</button>
           </form>
         </section>
-        <div className="stats" aria-label="Ringkasan tugas"><div><strong>{all.length}</strong>Total tugas</div><div><strong>{all.length - reported}</strong>Belum lapor</div><div><strong>{reported}</strong>Sudah lapor</div></div>
-        <section>
+        <div className="stats" aria-label="Ringkasan tugas"><div className="total"><strong>{all.length}</strong>Total tugas</div><div className="pending"><strong>{all.length - reported}</strong>Belum lapor</div><div className="reported"><strong>{reported}</strong>Sudah lapor</div></div>
+        <section className="orders-panel">
           <h2 tabIndex={-1} ref={resultsHeading}>Daftar pesanan</h2>
           <div className="toolbar">
-            <div className="actions">{(['pending', 'history'] as const).map((value, index) => <button key={value} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected([]); }}>{index === 0 ? 'Pending' : 'Riwayat'}</button>)}</div>
+            <div className="segmented" aria-label="Tampilan pesanan">{(['pending', 'history'] as const).map((value, index) => <button key={value} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected([]); }}>{index === 0 ? 'Belum lapor' : 'Riwayat'}</button>)}</div>
             <label>Tanggal monitoring<select value={date} onChange={event => { setDate(event.target.value); setSelected([]); }}><option value={repo.today}>Hari ini</option><option value={yesterday(repo.today)}>Kemarin</option></select></label>
           </div>
           <div className="grid">
@@ -194,24 +226,24 @@ export default function Page() {
             {tab === 'history' && <label>Status laporan<select value={historyStatus} onChange={event => { setHistoryStatus(event.target.value); setSelected([]); }}><option value="">Semua status</option><option value="reported">Sudah lapor</option><option value="pending">Belum lapor</option></select></label>}
           </div>
           {cutoff && <p className="warning" role="status">Cutoff 21.00 WIB. Tugas hari ini ditutup untuk laporan baru.</p>}
-          {tab === 'pending' && selectable.length > 0 && <button type="button" disabled={!canReport} onClick={() => setSelected(chosen.length === selectable.length ? [] : selectable.map(task => task.id))}>
+          {tab === 'pending' && selectable.length > 0 && <button type="button" className="select-all" disabled={!canReport} onClick={() => setSelected(chosen.length === selectable.length ? [] : selectable.map(task => task.id))}>
             {chosen.length === selectable.length ? 'Hapus semua pilihan' : 'Pilih semua yang tampil'}
           </button>}
           {!visible.length && <p className="welcome">Tidak ada pesanan yang cocok.</p>}
           {visible.map(task => {
             const late = task.report ? task.report.firstAt.slice(0, 16) > `${task.date}T${dueTime(task)}` : `${task.date}T${dueTime(task)}` < repo.now.slice(0, 16);
             return <article key={task.id}>
-              <div className="task"><label>{!task.report && tab === 'pending' && <input type="checkbox" disabled={!canReport} checked={selected.includes(task.id)} onChange={event => setSelected(event.target.checked ? [...selected, task.id] : selected.filter(id => id !== task.id))}/>}<b>{task.shipment}</b></label><span className="badge">SLA {task.sla}</span></div>
-              <p>{readableDate(task.carry && task.date === repo.today ? yesterday(task.date) : task.date)} · Sumber: pending · Batas {dueTime(task)} WIB</p>
-              <p>{task.carry && 'Pesanan hari sebelumnya · '}{task.report ? 'Sudah lapor' : 'Belum lapor'}{late && ' · Lewat batas'}</p>
+              <div className="task"><label>{!task.report && tab === 'pending' && <input type="checkbox" disabled={!canReport} checked={selected.includes(task.id)} onChange={event => setSelected(event.target.checked ? [...selected, task.id] : selected.filter(id => id !== task.id))}/>}<b>{task.shipment}</b></label><span className="sla-badge">SLA {task.sla}</span></div>
+              <p className="task-meta">{readableDate(task.carry && task.date === repo.today ? yesterday(task.date) : task.date)} · Sumber: pending · Batas {dueTime(task)} WIB</p>
+              <div className="task-status"><span className={task.report ? 'status-pill done' : late ? 'status-pill late' : 'status-pill'}>{task.report ? 'Sudah lapor' : 'Belum lapor'}</span>{late && <span className="status-pill late">Lewat batas</span>}{task.carry && <span className="status-pill">Dari kemarin</span>}</div>
               {task.missing && <p className="warning">Terakhir terlihat 10.00 WIB. Tugas tetap berlaku.</p>}
               {task.report && <p>{task.report.position} · {task.report.category}<br/>Laporan pertama {task.report.firstAt.slice(0, 16).replace('T', ' ')} WIB · Revisi {task.revisions.length}</p>}
-              <div className="actions"><button disabled={task.report ? busy || offline : !canReport} onClick={event => openReport([task], event.currentTarget)}>{task.report ? 'Edit laporan' : 'Laporkan'}</button>
+              <div className="actions task-actions"><button disabled={task.report ? busy || offline : !canReport} onClick={event => openReport([task], event.currentTarget)}>{task.report ? 'Edit laporan' : 'Laporkan'}</button>
               {date !== repo.today && repo.listTasks(store, repo.today).some(today => today.shipment === task.shipment && !today.report) && <button onClick={() => showToday(task.shipment)}>Lihat tugas hari ini</button>}</div>
             </article>;
           })}
         </section>
-        {tab === 'pending' && chosen.length > 0 && <div className="sticky"><span>{chosen.length} pesanan dipilih</span><button className="primary" disabled={!canReport} onClick={event => openReport(chosen, event.currentTarget)}>Laporkan pilihan</button></div>}
+        {tab === 'pending' && chosen.length > 0 && <div className="bulk-bar"><div className="bulk-inner"><span><strong>{chosen.length}</strong> pesanan dipilih</span><button className="primary" disabled={!canReport} onClick={event => openReport(chosen, event.currentTarget)}>Laporkan pilihan</button></div></div>}
       </>}
       {draft && <ReportForm tasks={draft.tasks} busy={busy} offline={offline} now={repo.now} error={message?.error ? message.text : ''} onClose={() => { closeReport(); setMessage(undefined); }}
         onSave={(input, reason) => void action(() => {
@@ -220,7 +252,7 @@ export default function Page() {
           setSelected([]);
           return `${draft.tasks.length} laporan tersimpan · ${draft.tasks.map(task => task.shipment).join(', ')}`;
         })}/>}
-      <details>
+      <details className="demo-controls">
         <summary>Kontrol demo dan bantuan</summary>
         <p>Gunakan data rekaan. Muat ulang menghapus perubahan demo. Untuk bantuan operasional hubungi Korwil.</p>
         <div className="actions"><button disabled={busy || offline} onClick={() => void action(() => { repo.refresh(); return 'Snapshot diperbarui. Dua pesanan yang tidak muncul tetap tercatat.'; }, true)}>Simulasi 5 → 7</button>
@@ -235,6 +267,6 @@ export default function Page() {
         </fieldset>
       </details>
     </main>
-    <footer>SAPA Integrated System · Prototipe Phase 1</footer>
+    <footer>FormSAPA · Digital Store Support</footer>
   </>;
 }

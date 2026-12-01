@@ -9,6 +9,10 @@ async function saveCondition(page: Page) {
   await page.getByRole('radio', {name: 'Baik', exact: true}).check();
   await page.getByRole('button', {name: 'Simpan kondisi', exact: true}).click();
   await expect(page.getByText('Kondisi toko tersimpan.')).toBeVisible();
+  await expect(page.getByLabel('Nama pejabat (dummy)')).toBeHidden();
+  await page.getByRole('button', {name: 'Ubah kondisi'}).click();
+  await expect(page.getByLabel('Nama pejabat (dummy)')).toHaveValue('Petugas Demo');
+  await page.getByRole('button', {name: 'Tutup form'}).click();
 }
 
 test('alur mobile: kondisi, kegagalan dan retry laporan, revisi, offline dan ganti toko', async ({ page }) => {
@@ -16,6 +20,7 @@ test('alur mobile: kondisi, kegagalan dan retry laporan, revisi, offline dan gan
   const exceptions: string[] = [];
   page.on('pageerror', error => exceptions.push(error.message));
   await page.goto('/');
+  await expect(page.getByRole('img', {name: 'Alfamart'})).toBeVisible();
   await page.getByLabel('Cari kode atau nama toko').fill('melati');
   await expect(page.getByRole('button', { name: /T-DEMO-0[12]/ })).toHaveCount(2);
   await chooseStore(page);
@@ -57,6 +62,7 @@ test('5→7, bulk tujuh dan tugas kemarin tetap terpisah', async ({ page }) => {
   await page.getByRole('button', { name: 'Simulasi 5 → 7' }).click();
   await expect(page.getByText(/Terakhir terlihat/)).toHaveCount(2);
   await page.getByRole('button', {name: 'Pilih semua yang tampil'}).click();
+  await expect(page.getByRole('button', {name: 'Laporkan pilihan'})).toBeInViewport();
   await page.getByRole('button', {name: 'Laporkan pilihan'}).click();
   await page.getByLabel('Posisi pesanan').selectOption('Packing');
   await page.getByLabel('Kategori kendala').selectOption('Operasional toko');
