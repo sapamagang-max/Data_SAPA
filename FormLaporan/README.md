@@ -1,12 +1,12 @@
 # FormLaporan
 
-Beranda FormSAPA terbuka bagi pengunjung. Petugas tanpa sesi memilih **Buka ruang kerja toko** dan meminta tautan verifikasi di `/akses`. Setelah verifikasi, petugas yang memiliki penugasan dapat mengisi kondisi toko dan melaporkan pesanan. Riwayat mengikuti tanggal kalender WIB dari server.
+Portal produksi terbuka tanpa akun. Pengunjung memilih toko di FormSAPA. DasboardSAPA menampilkan monitoring dan menerima CSV melalui fungsi publik Supabase. Rute lama /akses mengarah ke beranda.
 
 ## Menjalankan aplikasi
 
 Gunakan Node.js 24. Instal dengan `npm ci`. Salin `.env.example` ke `.env.local` dan isi URL proyek Supabase serta publishable key. Jalankan `npm run dev`. Pada Vercel, gunakan root directory `FormLaporan` dan tetapkan kedua variabel sebelum build.
 
-Kedua portal memakai migrasi di repositori Dasboard_SAPA. Admin perlu mendaftarkan akun Supabase Auth, menetapkan peran `store` ke satu kode toko, dan mengizinkan origin portal sebagai redirect Auth. Tautan masuk dibuka di browser yang sama dengan permintaan login.
+Kedua portal memakai migrasi di repositori Dasboard_SAPA. Pilih toko dari hasil pencarian untuk mengisi kondisi dan laporan.
 
 ## Pemeriksaan
 

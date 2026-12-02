@@ -1,9 +1,8 @@
 'use client';
-import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AccessGate, useTasks, type Access, type Item } from '../lib/access';
+import { PublicPortal, useTasks, type Access, type Item } from '../lib/access';
 import { ReportForm } from '../features/store-portal/report-form';
 import { yesterday, type Task, type Report } from '../domain/reporting';
 
@@ -33,22 +32,24 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
   const [picked, setPicked] = useState<Item[]>([]);
   const [draft, setDraft] = useState<{ rows: Item[]; key: string }>();
   const [history, setHistory] = useState(false);
-  const tasks = useTasks(db, date, query, history);
+  const tasks = useTasks(db, date, query, history, access.scope);
   useEffect(() => {
     let active = true;
-    db.rpc('sapa_condition').then(({ data, error }) => {
-      if (active) {
-        if (error) setMsg('Kondisi gagal dimuat.');
-        else {
-          setCondition(data ?? blank);
-          setReady(true);
+    db.rpc('sapa_open_condition', { p_store: access.scope }).then(
+      ({ data, error }) => {
+        if (active) {
+          if (error) setMsg('Kondisi gagal dimuat.');
+          else {
+            setCondition(data ?? blank);
+            setReady(true);
+          }
         }
-      }
-    });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [db]);
+  }, [db, access.scope]);
   const visible = tasks.rows;
   const blocked =
     busy ||
@@ -89,15 +90,19 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
             setBusy(true);
             const data = new FormData(e.currentTarget);
             try {
-              const { data: v, error } = await db.rpc('sapa_save_condition', {
-                p_version: condition.version,
-                p_officer: condition.officer,
-                p_staff: condition.staff,
-                p_motor: condition.motor,
-                p_broken: condition.broken,
-                p_note: condition.note,
-                p_zero: data.has('zero'),
-              });
+              const { data: v, error } = await db.rpc(
+                'sapa_open_save_condition',
+                {
+                  p_store: access.scope,
+                  p_version: condition.version,
+                  p_officer: condition.officer,
+                  p_staff: condition.staff,
+                  p_motor: condition.motor,
+                  p_broken: condition.broken,
+                  p_note: condition.note,
+                  p_zero: data.has('zero'),
+                },
+              );
               if (error)
                 setMsg(
                   'Gagal menyimpan kondisi. Muat ulang bila versi berubah.',
@@ -340,7 +345,8 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
           onSave={async (input, reason) => {
             setBusy(true);
             try {
-              const { error } = await db.rpc('sapa_report', {
+              const { error } = await db.rpc('sapa_open_report', {
+                p_store: access.scope,
                 p_tasks: draft.rows.map((r) => ({
                   id: r.id,
                   version: r.version ?? 0,
@@ -390,33 +396,11 @@ export default function Page() {
         </div>
       </header>
       <main>
-        <AccessGate
-          store
-          publicEntry={
-            <>
-              <div className="intro">
-                <h1>Pelaporan toko</h1>
-                <p className="intro-date">
-                  Laporkan kendala pesanan dan pantau riwayat laporan toko.
-                </p>
-              </div>
-              <section>
-                <h2>Ruang kerja toko</h2>
-                <p>
-                  Verifikasi penugasan toko untuk membuka pesanan dan mengirim
-                  laporan.
-                </p>
-                <Link className="primary entry-link" href="/akses">
-                  Buka ruang kerja toko
-                </Link>
-              </section>
-            </>
-          }
-        >
+        <PublicPortal store>
           {(db, access) => (
             <Portal key={access.scope + access.today} db={db} access={access} />
           )}
-        </AccessGate>
+        </PublicPortal>
       </main>
     </>
   );
