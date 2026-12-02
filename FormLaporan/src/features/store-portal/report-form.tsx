@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { cancellationReasons, categories, positions, slaClaims, type ReportInput, type Task } from '../../domain/reporting';
+import { cancellationReasons, positions, slaClaims, type ReportInput, type Task } from '../../domain/reporting';
 
-export function ReportForm({ tasks, busy, offline, now, error, onSave, onClose }: {
+export function ReportForm({ categories, tasks, busy, offline, now, error, onSave, onClose }: {
+  categories: string[];
   tasks: Task[];
   busy: boolean;
   offline: boolean;
@@ -13,7 +14,7 @@ export function ReportForm({ tasks, busy, offline, now, error, onSave, onClose }
   const dialog = useRef<HTMLDialogElement>(null);
   const previous = tasks[0].report;
   const [input, setInput] = useState<ReportInput>({
-    position: previous?.position ?? '', category: previous?.category ?? '',
+    position: previous?.position ?? 'Tidak diketahui', category: previous?.category ?? '',
     reason: previous?.reason ?? '', note: previous?.note ?? '',
     arrival: previous?.arrival ?? '', slaClaim: previous?.slaClaim ?? '',
   });
@@ -43,12 +44,12 @@ export function ReportForm({ tasks, busy, offline, now, error, onSave, onClose }
       onSave(input, revision);
     }}>
       <fieldset disabled={busy}>
-        <label>Posisi pesanan<select required value={input.position} onChange={event => change({
+        <label>Alasan keterlambatan<select required value={input.category} onChange={event => change({ category: event.target.value })}>
+          <option value="">Pilih alasan keterlambatan</option>{choices.map(category => <option key={category} value={category}>{category}{!categories.includes(category) && ' (arsip)'}</option>)}
+        </select></label>
+        <label>Posisi pesanan (opsional)<select required value={input.position} onChange={event => change({
           position: event.target.value, reason: '', arrival: '', slaClaim: '',
         })}><option value="">Pilih posisi</option>{positions.map(position => <option key={position}>{position}</option>)}</select></label>
-        <label>Kategori kendala<select required value={input.category} onChange={event => change({ category: event.target.value })}>
-          <option value="">Pilih kategori</option>{choices.map(category => <option key={category} value={category}>{category}{!categories.includes(category) && ' (arsip)'}</option>)}
-        </select></label>
         {input.position === 'Pengajuan pembatalan' && <label>Alasan pembatalan<select required value={input.reason} onChange={event => change({ reason: event.target.value })}>
           <option value="">Pilih alasan</option>{cancellationReasons.map(reason => <option key={reason}>{reason}</option>)}
         </select><small>Pengajuan ini dicatat untuk ditinjau.</small></label>}

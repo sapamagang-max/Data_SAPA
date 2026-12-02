@@ -29,6 +29,20 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
+  async function openReport(rows: Item[]) {
+    setBusy(true);
+    setMsg('');
+    try {
+      const {data,error} = await db.rpc('sapa_delay_reasons');
+      if (error || !data?.labels?.length) {
+        setMsg('Alasan keterlambatan gagal dimuat. Buka kembali laporan untuk mencoba lagi.');
+        return;
+      }
+      setCategories(data.labels);
+      setDraft({rows, key: crypto.randomUUID()});
+    } finally { setBusy(false); }
+  }
   const [picked, setPicked] = useState<Item[]>([]);
   const [draft, setDraft] = useState<{ rows: Item[]; key: string }>();
   const [history, setHistory] = useState(false);
@@ -290,10 +304,10 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
                 disabled={blocked}
                 onClick={() => {
                   setMsg('');
-                  setDraft({ rows: [row], key: crypto.randomUUID() });
+                  void openReport([row]);
                 }}
               >
-                {history ? 'Edit laporan' : 'Laporkan'}
+                {history ? 'Edit laporan' : 'Isi alasan keterlambatan'}
               </button>
             </article>
           ))
@@ -323,7 +337,7 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
               disabled={blocked}
               onClick={() => {
                 setMsg('');
-                setDraft({ rows: picked, key: crypto.randomUUID() });
+                void openReport(picked);
               }}
             >
               Laporkan {picked.length} pilihan
@@ -333,6 +347,7 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
       </section>
       {draft && (
         <ReportForm
+          categories={categories}
           tasks={draft.rows.map(asTask)}
           busy={busy}
           offline={false}
@@ -357,7 +372,7 @@ function Portal({ db, access }: { db: SupabaseClient; access: Access }) {
               });
               if (error) {
                 setMsg(
-                  'Gagal menyimpan. Periksa kondisi, batas waktu, atau versi laporan.',
+                  error.message.includes('Inactive delay reason') ? 'Pilihan alasan telah berubah. Tutup lalu buka kembali laporan.' : 'Gagal menyimpan. Periksa kondisi, batas waktu, atau versi laporan.',
                 );
                 return;
               }
